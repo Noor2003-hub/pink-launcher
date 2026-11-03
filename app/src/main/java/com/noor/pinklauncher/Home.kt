@@ -362,6 +362,7 @@ fun HomeScreen(
     now: Calendar,
     weather: WeatherNow?,
     loc: CarLocation?,
+    trip: TripInfo,
     mode: Int,
     idx: Int,
     steps: List<String>,
@@ -374,7 +375,7 @@ fun HomeScreen(
     Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
         Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
             ClockCard(now, weather, Modifier.width(300.dp).fillMaxHeight())
-            MapCard(p.dark, loc, Modifier.weight(1f).fillMaxHeight())
+            MiddleWidget(loc, trip, Modifier.weight(1f).fillMaxHeight())
             StepsCard(mode, idx, steps, onMode, onIdx, onEdit, Modifier.width(390.dp).fillMaxHeight())
         }
         BottomBar(onApps, Modifier.fillMaxWidth().height(104.dp))

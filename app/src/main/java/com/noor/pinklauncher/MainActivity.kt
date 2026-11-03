@@ -54,6 +54,9 @@ class MainActivity : ComponentActivity() {
 
     // الحالة اللي بيشوفها الـ Compose
     private var carLoc by mutableStateOf<CarLocation?>(null)
+    private var trip by mutableStateOf(TripInfo())
+    private var lastTripLoc: Location? = null
+    private var lastMoveAt = 0L
     private var screen by mutableStateOf(Screen.Home)
     private var freshStart by mutableIntStateOf(0)
     private var pausedAt = 0L
@@ -109,6 +112,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onDestroy() {
         try { unregisterReceiver(btReceiver) } catch (e: Exception) {}
+        try { locationManager.removeUpdates(listener) } catch (e: Exception) {}
         super.onDestroy()
     }
 
@@ -131,7 +135,7 @@ class MainActivity : ComponentActivity() {
     override fun onPause() {
         super.onPause()
         pausedAt = SystemClock.elapsedRealtime()
-        locationManager.removeUpdates(listener)
+        // بنسيب الموقع شغال عشان المشوار يتحسب حتى وإنتِ فاتحة CarPlay
     }
 
     private fun hasLocationPermission() =
@@ -156,6 +160,21 @@ class MainActivity : ComponentActivity() {
         val kmh = if (l.hasSpeed()) (l.speed * 3.6f).roundToInt() else 0
         val bearing = if (l.hasBearing() && kmh > 3) l.bearing else (carLoc?.bearing ?: 0f)
         carLoc = CarLocation(l.latitude, l.longitude, bearing, kmh)
+
+        // حساب المشوار: يبدأ لما العربية تتحرك، ويبدأ من جديد لو وقفتي أكتر من ١٠ دقايق
+        val now = System.currentTimeMillis()
+        if (kmh >= 5 && (l.provider == LocationManager.GPS_PROVIDER || !l.hasAccuracy() || l.accuracy < 50f)) {
+            if (!trip.active || now - lastMoveAt > 10 * 60 * 1000L) {
+                trip = TripInfo(startMillis = now, distanceM = 0f, active = true)
+            } else {
+                lastTripLoc?.let { prev ->
+                    val d = prev.distanceTo(l)
+                    if (d < 1000f) trip = trip.copy(distanceM = trip.distanceM + d)
+                }
+            }
+            lastTripLoc = l
+            lastMoveAt = now
+        }
     }
 
     @Composable
@@ -216,6 +235,7 @@ class MainActivity : ComponentActivity() {
                                     now = now,
                                     weather = weather,
                                     loc = carLoc,
+                                    trip = trip,
                                     mode = mode,
                                     idx = if (mode == 0) idx0 else idx1,
                                     steps = if (mode == 0) startSteps else stopSteps,
