@@ -16,9 +16,23 @@ android {
         versionName = "1.0"
     }
 
+    // مفتاح توقيع ثابت، عشان كل نسخة جديدة تتسطب فوق القديمة
+    signingConfigs {
+        create("pink") {
+            storeFile = file("pink.keystore")
+            storePassword = "pinkpink"
+            keyAlias = "pink"
+            keyPassword = "pinkpink"
+        }
+    }
+
     buildTypes {
+        debug {
+            signingConfig = signingConfigs.getByName("pink")
+        }
         release {
             isMinifyEnabled = false
+            signingConfig = signingConfigs.getByName("pink")
         }
     }
     compileOptions {
