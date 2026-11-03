@@ -105,7 +105,8 @@ data class PrayerMoment(val name: String, val atMillis: Long)
 
 /** الصلاة اللي فاتت والصلاة الجاية (من غير الشروق) */
 fun prevNextPrayer(nowMillis: Long, lat: Double, lon: Double): Pair<PrayerMoment, PrayerMoment> {
-    val kw = TimeZone.getTimeZone("Asia/Kuwait")
+    // نستخدم توقيت الشاشة نفسها، عشان العداد يمشي مع الساعة اللي ظاهرة عليها
+    val kw = TimeZone.getDefault()
     val list = mutableListOf<PrayerMoment>()
     for (offset in -1..1) {
         val day = Calendar.getInstance(kw).apply { timeInMillis = nowMillis; add(Calendar.DAY_OF_MONTH, offset) }
@@ -128,7 +129,7 @@ fun prevNextPrayer(nowMillis: Long, lat: Double, lon: Double): Pair<PrayerMoment
 }
 
 private fun arabicClock(millis: Long): String {
-    val c = Calendar.getInstance(TimeZone.getTimeZone("Asia/Kuwait")).apply { timeInMillis = millis }
+    val c = Calendar.getInstance(TimeZone.getDefault()).apply { timeInMillis = millis }
     val h = c.get(Calendar.HOUR).let { if (it == 0) 12 else it }
     val m = c.get(Calendar.MINUTE)
     val ampm = if (c.get(Calendar.AM_PM) == Calendar.AM) "ص" else "م"
