@@ -97,7 +97,7 @@ fun AppsScreen(onBack: () -> Unit) {
             T("كل التطبيقات", 34.sp, weight = 300, modifier = Modifier.weight(1f))
             val prefs = remember { ctx.getSharedPreferences("settings", android.content.Context.MODE_PRIVATE) }
             var autoZ by remember { mutableStateOf(prefs.getBoolean("auto_zlink", true)) }
-            GhostButton(if (autoZ) "CarPlay يفتح لوحده: شغّال" else "CarPlay يفتح لوحده: مقفول", Icons.Outlined.PhoneIphone) {
+            GhostButton(if (autoZ) "CarPlay لما الموبايل يتوصل: شغّال" else "CarPlay لما الموبايل يتوصل: مقفول", Icons.Outlined.PhoneIphone) {
                 autoZ = !autoZ
                 prefs.edit().putBoolean("auto_zlink", autoZ).apply()
             }

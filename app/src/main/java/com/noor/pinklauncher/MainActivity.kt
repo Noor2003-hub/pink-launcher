@@ -72,10 +72,32 @@ class MainActivity : ComponentActivity() {
     }
 
     // أول ما الموبايل يتوصل بالبلوتوث، نفتح ZLink مرة واحدة
+    // أول ما الموبايل يتوصل فعلًا (بلوتوث أو وصلة USB)، نفتح ZLink مرة واحدة
     private var lastZlinkAuto = 0L
-    private val btReceiver = object : BroadcastReceiver() {
+    private val phoneReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
-            if (intent.action != BluetoothDevice.ACTION_ACL_CONNECTED) return
+            val isPhone = when (intent.action) {
+                BluetoothDevice.ACTION_ACL_CONNECTED -> {
+                    // نتجاهل أي جهاز بلوتوث مش موبايل (زي قطعة فحص العربية)
+                    try {
+                        @Suppress("DEPRECATION")
+                        val dev: BluetoothDevice? = intent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE)
+                        val cls = dev?.bluetoothClass?.majorDeviceClass
+                        cls == null || cls == android.bluetooth.BluetoothClass.Device.Major.PHONE
+                    } catch (e: SecurityException) {
+                        true
+                    }
+                }
+                android.hardware.usb.UsbManager.ACTION_USB_DEVICE_ATTACHED -> {
+                    // الآيفون رقم الشركة بتاعه في الـ USB هو 0x05AC
+                    @Suppress("DEPRECATION")
+                    val dev: android.hardware.usb.UsbDevice? = intent.getParcelableExtra(android.hardware.usb.UsbManager.EXTRA_DEVICE)
+                    dev == null || dev.vendorId == 0x05AC
+                }
+                else -> false
+            }
+            if (!isPhone) return
+            if (!getSharedPreferences("settings", MODE_PRIVATE).getBoolean("auto_zlink", true)) return
             val nowT = SystemClock.elapsedRealtime()
             if (lastZlinkAuto != 0L && nowT - lastZlinkAuto < 3 * 60 * 1000L) return
             lastZlinkAuto = nowT
@@ -104,26 +126,21 @@ class MainActivity : ComponentActivity() {
         if (needed.isNotEmpty()) permissionLauncher.launch(needed.toTypedArray())
 
         ContextCompat.registerReceiver(
-            this, btReceiver, IntentFilter(BluetoothDevice.ACTION_ACL_CONNECTED), ContextCompat.RECEIVER_EXPORTED,
+            this,
+            phoneReceiver,
+            IntentFilter().apply {
+                addAction(BluetoothDevice.ACTION_ACL_CONNECTED)
+                addAction(android.hardware.usb.UsbManager.ACTION_USB_DEVICE_ATTACHED)
+            },
+            ContextCompat.RECEIVER_EXPORTED,
         )
 
         setContent { LauncherRoot() }
-        coldStart = true
     }
 
-    private var coldStart = false
-
-    // أول ما العربية تشتغل نفتح CarPlay (ZLink) لوحده، لو الاختيار ده شغال
-    private fun maybeAutoOpenZlink(longPause: Boolean) {
-        val enabled = getSharedPreferences("settings", MODE_PRIVATE).getBoolean("auto_zlink", true)
-        if (!enabled) return
-        if (!coldStart && !longPause) return
-        coldStart = false
-        Handler(Looper.getMainLooper()).postDelayed({ AppActions.carPlay(this, quiet = true) }, 1500L)
-    }
 
     override fun onDestroy() {
-        try { unregisterReceiver(btReceiver) } catch (e: Exception) {}
+        try { unregisterReceiver(phoneReceiver) } catch (e: Exception) {}
         try { locationManager.removeUpdates(listener) } catch (e: Exception) {}
         super.onDestroy()
     }
@@ -143,7 +160,6 @@ class MainActivity : ComponentActivity() {
             freshStart++
             screen = Screen.Home
         }
-        maybeAutoOpenZlink(longPause)
     }
 
     override fun onPause() {
