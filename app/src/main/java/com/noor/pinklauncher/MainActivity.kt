@@ -108,6 +108,18 @@ class MainActivity : ComponentActivity() {
         )
 
         setContent { LauncherRoot() }
+        coldStart = true
+    }
+
+    private var coldStart = false
+
+    // أول ما العربية تشتغل نفتح CarPlay (ZLink) لوحده، لو الاختيار ده شغال
+    private fun maybeAutoOpenZlink(longPause: Boolean) {
+        val enabled = getSharedPreferences("settings", MODE_PRIVATE).getBoolean("auto_zlink", true)
+        if (!enabled) return
+        if (!coldStart && !longPause) return
+        coldStart = false
+        Handler(Looper.getMainLooper()).postDelayed({ AppActions.carPlay(this, quiet = true) }, 1500L)
     }
 
     override fun onDestroy() {
@@ -126,10 +138,12 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         startLocation()
         // لو الشاشة كانت مقفولة أكتر من 10 دقايق، غالبًا إنتِ لسه راكبة: ابدئي من دعاء الركوب
-        if (pausedAt != 0L && SystemClock.elapsedRealtime() - pausedAt > 10 * 60 * 1000L) {
+        val longPause = pausedAt != 0L && SystemClock.elapsedRealtime() - pausedAt > 10 * 60 * 1000L
+        if (longPause) {
             freshStart++
             screen = Screen.Home
         }
+        maybeAutoOpenZlink(longPause)
     }
 
     override fun onPause() {

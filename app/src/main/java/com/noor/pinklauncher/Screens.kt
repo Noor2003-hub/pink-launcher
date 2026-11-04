@@ -31,6 +31,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.PhoneIphone
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
@@ -94,6 +95,12 @@ fun AppsScreen(onBack: () -> Unit) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             HeaderButton("رجوع", Icons.AutoMirrored.Rounded.ArrowBack, onBack)
             T("كل التطبيقات", 34.sp, weight = 300, modifier = Modifier.weight(1f))
+            val prefs = remember { ctx.getSharedPreferences("settings", android.content.Context.MODE_PRIVATE) }
+            var autoZ by remember { mutableStateOf(prefs.getBoolean("auto_zlink", true)) }
+            GhostButton(if (autoZ) "CarPlay يفتح لوحده: شغّال" else "CarPlay يفتح لوحده: مقفول", Icons.Outlined.PhoneIphone) {
+                autoZ = !autoZ
+                prefs.edit().putBoolean("auto_zlink", autoZ).apply()
+            }
             GhostButton("اختيار الشاشة الرئيسية", Icons.Outlined.Home) { AppActions.homeSettings(ctx) }
         }
         LazyVerticalGrid(
