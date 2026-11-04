@@ -1,6 +1,13 @@
 package com.noor.pinklauncher
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.res.imageResource
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -57,6 +64,8 @@ fun toArabicDigits(n: Int): String = n.toString().map { if (it.isDigit()) arDigi
 @Composable
 fun SilkBackground(modifier: Modifier = Modifier) {
     val p = LocalPal.current
+    val ribbon = ImageBitmap.imageResource(R.drawable.emoji_ribbon)
+    val teddy = ImageBitmap.imageResource(R.drawable.emoji_teddy)
     Canvas(modifier) {
         val sx = size.width / 1280f
         val sy = size.height / 720f
@@ -80,6 +89,40 @@ fun SilkBackground(modifier: Modifier = Modifier) {
         wave(560f, 430f, 690f, 520f, p.accent.copy(alpha = 0.10f), 1.5f)
         wave(590f, 470f, 720f, 550f, p.gold.copy(alpha = 0.35f), 1f)
         wave(620f, 510f, 750f, 580f, p.accent.copy(alpha = 0.07f), 1.5f)
+
+        // نقشة فيونكات ودباديب خفيفة
+        val alpha = if (p.dark) 0.14f else 0.28f
+        val tileW = 230f * sx
+        val tileH = 210f * sx
+        val items = listOf(
+            listOf(0f, 16f, 18f, 46f, -14f), listOf(1f, 132f, 44f, 52f, 8f),
+            listOf(0f, 110f, 146f, 36f, 16f), listOf(1f, 14f, 128f, 40f, -10f),
+        )
+        var ty = 0f
+        while (ty < size.height) {
+            var tx = 0f
+            while (tx < size.width) {
+                for (it in items) {
+                    val img = if (it[0] == 0f) ribbon else teddy
+                    val w = it[3] * sx
+                    withTransform({
+                        translate(tx + it[1] * sx + w / 2f, ty + it[2] * sx + w / 2f)
+                        rotate(it[4], pivot = Offset.Zero)
+                    }) {
+                        drawImage(
+                            img,
+                            srcOffset = IntOffset.Zero,
+                            srcSize = IntSize(img.width, img.height),
+                            dstOffset = IntOffset((-w / 2f).toInt(), (-w / 2f).toInt()),
+                            dstSize = IntSize(w.toInt(), w.toInt()),
+                            alpha = alpha,
+                        )
+                    }
+                }
+                tx += tileW
+            }
+            ty += tileH
+        }
     }
 }
 
@@ -99,7 +142,11 @@ fun ClockCard(now: Calendar, weather: WeatherNow?, modifier: Modifier = Modifier
     ) {
         // الجزء ده بياخد المساحة الفاضية، والطقس تحت دايمًا ظاهر
         Column(Modifier.weight(1f).fillMaxWidth().clipToBounds(), verticalArrangement = Arrangement.Center) {
-            T(greeting, 26.sp, weight = 500, color = p.accentText, maxLines = 1)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                T(greeting, 26.sp, weight = 500, color = p.accentText, maxLines = 1, modifier = Modifier.weight(1f, fill = false))
+                Spacer(Modifier.width(8.dp))
+                Image(painterResource(R.drawable.emoji_blossom), contentDescription = null, modifier = Modifier.size(30.dp))
+            }
             Spacer(Modifier.height(8.dp))
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.Start) {
                 T(String.format(Locale.US, "%02d", hour12), 112.sp, weight = 200, lineHeight = 104.sp, letterSpacing = (-3).sp, tight = true, maxLines = 1)

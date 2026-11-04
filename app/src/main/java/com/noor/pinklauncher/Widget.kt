@@ -78,8 +78,7 @@ fun MiddleWidget(loc: CarLocation?, trip: TripInfo, modifier: Modifier = Modifie
                 }
             }
             Spacer(Modifier.height(14.dp))
-            DrivingScene(
-                kmh = kmh,
+            PhotoScene(
                 dark = p.dark,
                 modifier = Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(24.dp)),
             )
