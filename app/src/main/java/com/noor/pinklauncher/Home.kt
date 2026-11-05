@@ -37,6 +37,9 @@ import androidx.compose.material.icons.outlined.OndemandVideo
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.outlined.Wifi
 import androidx.compose.material.icons.rounded.PhoneIphone
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -294,18 +297,29 @@ fun StepsCard(
                     Icon(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, contentDescription = null, tint = p.muted, modifier = Modifier.size(24.dp))
                     T("السابق", 21.sp, weight = 500, color = if (idx > 0) p.muted else p.muted.copy(alpha = 0.4f))
                 }
+                val reading = isDua && DuaPlayer.playing
                 val label = when {
+                    reading -> "تم"
                     finished -> "من الأول"
                     idx + 1 == total -> "خلصت"
                     else -> "التالي"
                 }
                 PinkButton(
                     Modifier.weight(1f).height(72.dp),
-                    onClick = { if (finished) onIdx(0) else onIdx(idx + 1) },
+                    onClick = {
+                        when {
+                            reading -> DuaPlayer.finish()
+                            finished -> onIdx(0)
+                            else -> onIdx(idx + 1)
+                        }
+                    },
                 ) {
                     T(label, 27.sp, weight = 600, color = Color.White)
                     Spacer(Modifier.width(12.dp))
-                    Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null, tint = Color.White, modifier = Modifier.size(28.dp))
+                    Icon(
+                        if (reading) Icons.Rounded.Check else Icons.AutoMirrored.Rounded.ArrowForward,
+                        contentDescription = null, tint = Color.White, modifier = Modifier.size(28.dp),
+                    )
                 }
             }
         }
@@ -317,9 +331,31 @@ private fun DuaBlock() {
     val p = LocalPal.current
     val fonts = LocalFonts.current
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Bottom) {
+        val ctx = LocalContext.current
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             T("دعاء الركوب", 18.sp, weight = 500, color = p.gold2)
-            T("بسم الله، الحمد لله", 16.sp, color = p.muted)
+            Spacer(Modifier.weight(1f))
+            if (DuaPlayer.playing) {
+                // الأدعية شغالة دلوقتي
+                Row(
+                    Modifier.clip(RoundedCornerShape(18.dp)).background(p.chip).padding(horizontal = 12.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = null, tint = p.accentText, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    T("بيتقرأ الآن", 15.sp, weight = 500, color = p.accentText)
+                }
+            } else {
+                // اسمعيه تاني
+                Row(
+                    Modifier.clip(RoundedCornerShape(18.dp)).clickable { DuaPlayer.play(ctx) }.padding(horizontal = 12.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(Icons.Rounded.PlayArrow, contentDescription = null, tint = p.muted, modifier = Modifier.size(20.dp))
+                    Spacer(Modifier.width(4.dp))
+                    T("اسمعيه", 15.sp, color = p.muted)
+                }
+            }
         }
         T(
             "سُبْحَانَ الَّذِي سَخَّرَ لَنَا هَٰذَا وَمَا كُنَّا لَهُ مُقْرِنِينَ، وَإِنَّا إِلَىٰ رَبِّنَا لَمُنقَلِبُونَ",

@@ -60,6 +60,7 @@ class MainActivity : ComponentActivity() {
     private var screen by mutableStateOf(Screen.Home)
     private var freshStart by mutableIntStateOf(0)
     private var pausedAt = 0L
+    private var duaDone by mutableIntStateOf(0)
 
     private val locationManager by lazy { getSystemService(LOCATION_SERVICE) as LocationManager }
 
@@ -71,15 +72,19 @@ class MainActivity : ComponentActivity() {
         override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) {}
     }
 
-    // أول ما الموبايل يتوصل بالبلوتوث، نفتح ZLink مرة واحدة
-    // أول ما الموبايل يتوصل فعلًا (بلوتوث أو وصلة USB)، نفتح ZLink مرة واحدة
+    // ZLink بيفتح لوحده بس لما الموبايل يكون متوصل فعلًا (بلوتوث أو وصلة USB)
+    // ولو الأدعية شغالة، بيستنى لحد ما تخلص أو تدوسي "تم"
     private var lastZlinkAuto = 0L
+    private var phoneLinked = false
+    private var zlinkWaiting = false
+    private val main = Handler(Looper.getMainLooper())
+
     private val phoneReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
-            val isPhone = when (intent.action) {
-                BluetoothDevice.ACTION_ACL_CONNECTED -> {
+            when (intent.action) {
+                BluetoothDevice.ACTION_ACL_CONNECTED, BluetoothDevice.ACTION_ACL_DISCONNECTED -> {
                     // نتجاهل أي جهاز بلوتوث مش موبايل (زي قطعة فحص العربية)
-                    try {
+                    val isPhone = try {
                         @Suppress("DEPRECATION")
                         val dev: BluetoothDevice? = intent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE)
                         val cls = dev?.bluetoothClass?.majorDeviceClass
@@ -87,23 +92,92 @@ class MainActivity : ComponentActivity() {
                     } catch (e: SecurityException) {
                         true
                     }
+                    if (!isPhone) return
+                    if (intent.action == BluetoothDevice.ACTION_ACL_CONNECTED) onPhoneConnected() else onPhoneGone()
                 }
-                android.hardware.usb.UsbManager.ACTION_USB_DEVICE_ATTACHED -> {
+                android.hardware.usb.UsbManager.ACTION_USB_DEVICE_ATTACHED, android.hardware.usb.UsbManager.ACTION_USB_DEVICE_DETACHED -> {
                     // الآيفون رقم الشركة بتاعه في الـ USB هو 0x05AC
                     @Suppress("DEPRECATION")
                     val dev: android.hardware.usb.UsbDevice? = intent.getParcelableExtra(android.hardware.usb.UsbManager.EXTRA_DEVICE)
-                    dev == null || dev.vendorId == 0x05AC
+                    if (dev != null && dev.vendorId != 0x05AC) return
+                    if (intent.action == android.hardware.usb.UsbManager.ACTION_USB_DEVICE_ATTACHED) onPhoneConnected() else onPhoneGone()
                 }
-                else -> false
             }
-            if (!isPhone) return
-            if (!getSharedPreferences("settings", MODE_PRIVATE).getBoolean("auto_zlink", true)) return
-            val nowT = SystemClock.elapsedRealtime()
-            if (lastZlinkAuto != 0L && nowT - lastZlinkAuto < 3 * 60 * 1000L) return
-            lastZlinkAuto = nowT
-            // نستنى ثانيتين عشان الاتصال يكمل
-            Handler(Looper.getMainLooper()).postDelayed({ AppActions.carPlay(this@MainActivity, quiet = true) }, 2000L)
         }
+    }
+
+    // الشاشة لما تنطفي وتنور تاني بعد وقت طويل = ركبتي العربية من جديد
+    private var screenOffAt = 0L
+    private val screenReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            when (intent.action) {
+                Intent.ACTION_SCREEN_OFF -> screenOffAt = SystemClock.elapsedRealtime()
+                Intent.ACTION_SCREEN_ON -> {
+                    val off = screenOffAt != 0L && SystemClock.elapsedRealtime() - screenOffAt > 5 * 60 * 1000L
+                    screenOffAt = 0L
+                    if (off) startRide()
+                }
+            }
+        }
+    }
+
+    private fun onPhoneConnected() {
+        phoneLinked = true
+        if (DuaPlayer.playing) {
+            zlinkWaiting = true
+        } else {
+            // نستنى ثانيتين عشان الاتصال يكمل
+            main.postDelayed({ openZlinkAuto() }, 2000L)
+        }
+    }
+
+    private fun onPhoneGone() {
+        phoneLinked = false
+        zlinkWaiting = false
+    }
+
+    private fun isPhoneConnected(): Boolean {
+        if (phoneLinked) return true
+        try {
+            val usb = getSystemService(USB_SERVICE) as android.hardware.usb.UsbManager
+            if (usb.deviceList.values.any { it.vendorId == 0x05AC }) return true
+        } catch (e: Exception) {}
+        try {
+            val bt = android.bluetooth.BluetoothAdapter.getDefaultAdapter()
+            if (bt != null && bt.isEnabled) {
+                val profiles = listOf(android.bluetooth.BluetoothProfile.HEADSET, android.bluetooth.BluetoothProfile.A2DP)
+                if (profiles.any { bt.getProfileConnectionState(it) == android.bluetooth.BluetoothProfile.STATE_CONNECTED }) return true
+            }
+        } catch (e: Exception) {}
+        return false
+    }
+
+    private fun openZlinkAuto() {
+        if (DuaPlayer.playing) { zlinkWaiting = true; return }
+        if (!getSharedPreferences("settings", MODE_PRIVATE).getBoolean("auto_zlink", true)) return
+        val nowT = SystemClock.elapsedRealtime()
+        if (lastZlinkAuto != 0L && nowT - lastZlinkAuto < 3 * 60 * 1000L) return
+        lastZlinkAuto = nowT
+        AppActions.carPlay(this, quiet = true)
+    }
+
+    // الأدعية خلصت أو دوستي "تم": لو الموبايل متوصل نفتح ZLink
+    private fun onDuaDone() {
+        val go = zlinkWaiting || isPhoneConnected()
+        zlinkWaiting = false
+        duaDone++
+        if (go) main.postDelayed({ openZlinkAuto() }, 600L)
+    }
+
+    // بداية مشوار جديد: نرجع لدعاء الركوب ونشغّل الأدعية
+    private fun startRide() {
+        freshStart++
+        screen = Screen.Home
+        val prefs = getSharedPreferences("settings", MODE_PRIVATE)
+        if (!prefs.getBoolean("auto_dua", true)) return
+        prefs.edit().putLong("dua_last", System.currentTimeMillis()).apply()
+        zlinkWaiting = false
+        DuaPlayer.play(this)
     }
 
     private val permissionLauncher =
@@ -130,10 +204,29 @@ class MainActivity : ComponentActivity() {
             phoneReceiver,
             IntentFilter().apply {
                 addAction(BluetoothDevice.ACTION_ACL_CONNECTED)
+                addAction(BluetoothDevice.ACTION_ACL_DISCONNECTED)
                 addAction(android.hardware.usb.UsbManager.ACTION_USB_DEVICE_ATTACHED)
+                addAction(android.hardware.usb.UsbManager.ACTION_USB_DEVICE_DETACHED)
             },
             ContextCompat.RECEIVER_EXPORTED,
         )
+        ContextCompat.registerReceiver(
+            this,
+            screenReceiver,
+            IntentFilter().apply {
+                addAction(Intent.ACTION_SCREEN_OFF)
+                addAction(Intent.ACTION_SCREEN_ON)
+            },
+            ContextCompat.RECEIVER_NOT_EXPORTED,
+        )
+
+        DuaPlayer.onDone = { onDuaDone() }
+        // أول ما العربية تدور (التطبيق بيبدأ من الأول): نشغّل الأدعية
+        // إلا لو كانت اتشغلت من أقل من ١٠ دقايق (مثلًا لو التطبيق اتقفل واتفتح تاني)
+        if (savedInstanceState == null) {
+            val last = getSharedPreferences("settings", MODE_PRIVATE).getLong("dua_last", 0L)
+            if (System.currentTimeMillis() - last > 10 * 60 * 1000L) main.postDelayed({ startRide() }, 1500L)
+        }
 
         setContent { LauncherRoot() }
     }
@@ -141,6 +234,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onDestroy() {
         try { unregisterReceiver(phoneReceiver) } catch (e: Exception) {}
+        try { unregisterReceiver(screenReceiver) } catch (e: Exception) {}
+        if (DuaPlayer.onDone != null) DuaPlayer.onDone = null
         try { locationManager.removeUpdates(listener) } catch (e: Exception) {}
         super.onDestroy()
     }
@@ -241,6 +336,10 @@ class MainActivity : ComponentActivity() {
         var idx1 by remember { mutableIntStateOf(0) }
         LaunchedEffect(freshStart) {
             if (freshStart > 0) { mode = 0; idx0 = 0; idx1 = 0 }
+        }
+        // الأدعية خلصت: ننقل لأول خطوة
+        LaunchedEffect(duaDone) {
+            if (duaDone > 0 && mode == 0 && idx0 == 0) idx0 = 1
         }
 
         BackHandler(enabled = true) { screen = Screen.Home }

@@ -1,0 +1,77 @@
+package com.noor.pinklauncher
+
+import android.content.Context
+import android.media.AudioAttributes
+import android.media.AudioFocusRequest
+import android.media.AudioManager
+import android.media.MediaPlayer
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+
+/**
+ * بيشغّل دعاء الركوب وبعده أدعية الطريق (ملف واحد في res/raw).
+ * لما يخلص، أو لما تدوسي "تم"، بينادي onDone عشان نفتح ZLink لو الموبايل متوصل.
+ */
+object DuaPlayer {
+    var playing by mutableStateOf(false)
+        private set
+
+    /** بيتنادي مرة واحدة لما الأدعية تخلص أو تتقفل بزرار "تم". */
+    var onDone: (() -> Unit)? = null
+
+    private var mp: MediaPlayer? = null
+    private var focus: AudioFocusRequest? = null
+    private var audio: AudioManager? = null
+
+    private val attrs = AudioAttributes.Builder()
+        .setUsage(AudioAttributes.USAGE_MEDIA)
+        .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+        .build()
+
+    fun play(ctx: Context) {
+        release()
+        val app = ctx.applicationContext
+        try {
+            val afd = app.resources.openRawResourceFd(R.raw.dua_start)
+            val player = MediaPlayer()
+            player.setAudioAttributes(attrs)
+            player.setDataSource(afd.fileDescriptor, afd.startOffset, afd.length)
+            afd.close()
+            player.setOnCompletionListener { finish() }
+            player.setOnErrorListener { _, _, _ -> finish(); true }
+            player.prepare()
+
+            // بنطلب الصوت، وبنتجاهل أي حد يحاول ياخده عشان الدعاء ميتقطعش من ناحيتنا
+            audio = app.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+            focus = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
+                .setAudioAttributes(attrs)
+                .setOnAudioFocusChangeListener { }
+                .build()
+            try { audio?.requestAudioFocus(focus!!) } catch (e: Exception) {}
+
+            player.start()
+            mp = player
+            playing = true
+        } catch (e: Exception) {
+            release()
+            playing = false
+        }
+    }
+
+    /** وقف الأدعية واعتبريها اتقالت. */
+    fun finish() {
+        val wasPlaying = playing
+        release()
+        playing = false
+        if (wasPlaying) onDone?.invoke()
+    }
+
+    private fun release() {
+        try { mp?.stop() } catch (e: Exception) {}
+        try { mp?.release() } catch (e: Exception) {}
+        mp = null
+        try { focus?.let { audio?.abandonAudioFocusRequest(it) } } catch (e: Exception) {}
+        focus = null
+    }
+}

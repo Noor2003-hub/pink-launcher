@@ -31,6 +31,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.automirrored.outlined.VolumeUp
 import androidx.compose.material.icons.outlined.PhoneIphone
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
@@ -97,11 +98,16 @@ fun AppsScreen(onBack: () -> Unit) {
             T("كل التطبيقات", 34.sp, weight = 300, modifier = Modifier.weight(1f))
             val prefs = remember { ctx.getSharedPreferences("settings", android.content.Context.MODE_PRIVATE) }
             var autoZ by remember { mutableStateOf(prefs.getBoolean("auto_zlink", true)) }
-            GhostButton(if (autoZ) "CarPlay لما الموبايل يتوصل: شغّال" else "CarPlay لما الموبايل يتوصل: مقفول", Icons.Outlined.PhoneIphone) {
+            GhostButton(if (autoZ) "CarPlay تلقائي: شغّال" else "CarPlay تلقائي: مقفول", Icons.Outlined.PhoneIphone) {
                 autoZ = !autoZ
                 prefs.edit().putBoolean("auto_zlink", autoZ).apply()
             }
-            GhostButton("اختيار الشاشة الرئيسية", Icons.Outlined.Home) { AppActions.homeSettings(ctx) }
+            var autoD by remember { mutableStateOf(prefs.getBoolean("auto_dua", true)) }
+            GhostButton(if (autoD) "الأدعية أول ما أركب: شغّالة" else "الأدعية أول ما أركب: مقفولة", Icons.AutoMirrored.Outlined.VolumeUp) {
+                autoD = !autoD
+                prefs.edit().putBoolean("auto_dua", autoD).apply()
+            }
+            GhostButton("الشاشة الرئيسية", Icons.Outlined.Home) { AppActions.homeSettings(ctx) }
         }
         LazyVerticalGrid(
             columns = GridCells.Fixed(7),
