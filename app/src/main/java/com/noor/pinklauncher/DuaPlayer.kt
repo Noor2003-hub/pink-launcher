@@ -14,8 +14,26 @@ import androidx.compose.runtime.setValue
  * لما يخلص، أو لما تدوسي "تم"، بينادي onDone عشان نفتح ZLink لو الموبايل متوصل.
  */
 object DuaPlayer {
+    /** الأدعية بدأت ولسه مخلصتش (حتى لو واقفة مؤقتًا). */
     var playing by mutableStateOf(false)
         private set
+
+    /** واقفة مؤقتًا. */
+    var paused by mutableStateOf(false)
+        private set
+
+    /** مكان القراءة دلوقتي بالمللي ثانية، أو -1 لو مفيش قراءة. */
+    fun positionMs(): Int = try { if (playing) mp?.currentPosition ?: -1 else -1 } catch (e: Exception) { -1 }
+
+    fun pause() {
+        if (!playing || paused) return
+        try { mp?.pause(); paused = true } catch (e: Exception) {}
+    }
+
+    fun resume() {
+        if (!playing || !paused) return
+        try { mp?.start(); paused = false } catch (e: Exception) {}
+    }
 
     /** بيتنادي مرة واحدة لما الأدعية تخلص أو تتقفل بزرار "تم". */
     var onDone: (() -> Unit)? = null
@@ -52,10 +70,12 @@ object DuaPlayer {
 
             player.start()
             mp = player
+            paused = false
             playing = true
         } catch (e: Exception) {
             release()
             playing = false
+            paused = false
         }
     }
 
@@ -64,6 +84,7 @@ object DuaPlayer {
         val wasPlaying = playing
         release()
         playing = false
+        paused = false
         if (wasPlaying) onDone?.invoke()
     }
 

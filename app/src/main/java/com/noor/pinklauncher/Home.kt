@@ -39,7 +39,7 @@ import androidx.compose.material.icons.outlined.Wifi
 import androidx.compose.material.icons.rounded.PhoneIphone
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.automirrored.rounded.VolumeUp
+import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -250,7 +250,7 @@ fun StepsCard(
                         Spacer(Modifier.height(12.dp))
                         T(doneMsg, 34.sp, weight = 600, lineHeight = 50.sp)
                     }
-                    isDua -> DuaBlock()
+                    isDua -> DuaBlock(Modifier.fillMaxSize())
                     else -> {
                         T("الخطوة ${toArabicDigits(stepNo)} من ${toArabicDigits(total - off)}", 18.sp, weight = 500, color = p.gold2)
                         Spacer(Modifier.height(14.dp))
@@ -286,18 +286,46 @@ fun StepsCard(
 
             // الأزرار
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Row(
-                    Modifier
-                        .height(72.dp)
-                        .clip(RoundedCornerShape(36.dp))
-                        .clickable(enabled = idx > 0) { onIdx(idx - 1) }
-                        .padding(horizontal = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, contentDescription = null, tint = p.muted, modifier = Modifier.size(24.dp))
-                    T("السابق", 21.sp, weight = 500, color = if (idx > 0) p.muted else p.muted.copy(alpha = 0.4f))
+                if (isDua) {
+                    // في الأدعية: إيقاف مؤقت / استكمال / تشغيل من الأول
+                    val (icon, txt) = when {
+                        DuaPlayer.playing && !DuaPlayer.paused -> Icons.Rounded.Pause to "إيقاف"
+                        DuaPlayer.playing -> Icons.Rounded.PlayArrow to "استكمال"
+                        else -> Icons.Rounded.PlayArrow to "تشغيل"
+                    }
+                    val ctx = LocalContext.current
+                    Row(
+                        Modifier
+                            .height(72.dp)
+                            .clip(RoundedCornerShape(36.dp))
+                            .clickable {
+                                when {
+                                    DuaPlayer.playing && !DuaPlayer.paused -> DuaPlayer.pause()
+                                    DuaPlayer.playing -> DuaPlayer.resume()
+                                    else -> DuaPlayer.play(ctx)
+                                }
+                            }
+                            .padding(horizontal = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(icon, contentDescription = null, tint = p.accentText, modifier = Modifier.size(26.dp))
+                        Spacer(Modifier.width(6.dp))
+                        T(txt, 21.sp, weight = 500, color = p.accentText)
+                    }
+                } else {
+                    Row(
+                        Modifier
+                            .height(72.dp)
+                            .clip(RoundedCornerShape(36.dp))
+                            .clickable(enabled = idx > 0) { onIdx(idx - 1) }
+                            .padding(horizontal = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, contentDescription = null, tint = p.muted, modifier = Modifier.size(24.dp))
+                        T("السابق", 21.sp, weight = 500, color = if (idx > 0) p.muted else p.muted.copy(alpha = 0.4f))
+                    }
                 }
-                val reading = isDua && DuaPlayer.playing
+                val reading = isDua
                 val label = when {
                     reading -> "تم"
                     finished -> "من الأول"
@@ -308,7 +336,7 @@ fun StepsCard(
                     Modifier.weight(1f).height(72.dp),
                     onClick = {
                         when {
-                            reading -> DuaPlayer.finish()
+                            reading -> { if (DuaPlayer.playing) DuaPlayer.finish(); onIdx(idx + 1) }
                             finished -> onIdx(0)
                             else -> onIdx(idx + 1)
                         }
@@ -326,55 +354,6 @@ fun StepsCard(
     }
 }
 
-@Composable
-private fun DuaBlock() {
-    val p = LocalPal.current
-    val fonts = LocalFonts.current
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        val ctx = LocalContext.current
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            T("دعاء الركوب", 18.sp, weight = 500, color = p.gold2)
-            Spacer(Modifier.weight(1f))
-            if (DuaPlayer.playing) {
-                // الأدعية شغالة دلوقتي
-                Row(
-                    Modifier.clip(RoundedCornerShape(18.dp)).background(p.chip).padding(horizontal = 12.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = null, tint = p.accentText, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(6.dp))
-                    T("بيتقرأ الآن", 15.sp, weight = 500, color = p.accentText)
-                }
-            } else {
-                // اسمعيه تاني
-                Row(
-                    Modifier.clip(RoundedCornerShape(18.dp)).clickable { DuaPlayer.play(ctx) }.padding(horizontal = 12.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(Icons.Rounded.PlayArrow, contentDescription = null, tint = p.muted, modifier = Modifier.size(20.dp))
-                    Spacer(Modifier.width(4.dp))
-                    T("اسمعيه", 15.sp, color = p.muted)
-                }
-            }
-        }
-        T(
-            "سُبْحَانَ الَّذِي سَخَّرَ لَنَا هَٰذَا وَمَا كُنَّا لَهُ مُقْرِنِينَ، وَإِنَّا إِلَىٰ رَبِّنَا لَمُنقَلِبُونَ",
-            27.sp, family = fonts.quran, lineHeight = 50.sp,
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf("الحمد لله", "الله أكبر").forEach { s ->
-                Row(
-                    Modifier.clip(RoundedCornerShape(18.dp)).background(p.chip).padding(horizontal = 14.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    T("$s ", 17.sp, weight = 500)
-                    T("×٣", 17.sp, weight = 500, color = p.accentText)
-                }
-            }
-        }
-        T("سبحانك إني ظلمت نفسي فاغفر لي، فإنه لا يغفر الذنوب إلا أنت", 17.sp, color = p.muted, lineHeight = 27.sp)
-    }
-}
 
 @Composable
 fun PinkButton(modifier: Modifier = Modifier, onClick: () -> Unit, content: @Composable () -> Unit) {

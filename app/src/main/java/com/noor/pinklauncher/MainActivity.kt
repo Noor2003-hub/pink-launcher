@@ -60,7 +60,6 @@ class MainActivity : ComponentActivity() {
     private var screen by mutableStateOf(Screen.Home)
     private var freshStart by mutableIntStateOf(0)
     private var pausedAt = 0L
-    private var duaDone by mutableIntStateOf(0)
 
     private val locationManager by lazy { getSystemService(LOCATION_SERVICE) as LocationManager }
 
@@ -165,7 +164,6 @@ class MainActivity : ComponentActivity() {
     private fun onDuaDone() {
         val go = zlinkWaiting || isPhoneConnected()
         zlinkWaiting = false
-        duaDone++
         if (go) main.postDelayed({ openZlinkAuto() }, 600L)
     }
 
@@ -337,10 +335,7 @@ class MainActivity : ComponentActivity() {
         LaunchedEffect(freshStart) {
             if (freshStart > 0) { mode = 0; idx0 = 0; idx1 = 0 }
         }
-        // الأدعية خلصت: ننقل لأول خطوة
-        LaunchedEffect(duaDone) {
-            if (duaDone > 0 && mode == 0 && idx0 == 0) idx0 = 1
-        }
+
 
         BackHandler(enabled = true) { screen = Screen.Home }
 
