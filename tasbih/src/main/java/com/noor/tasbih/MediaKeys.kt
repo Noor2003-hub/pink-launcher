@@ -32,6 +32,7 @@ class MediaKeys(
     private var session: MediaSession? = null
     private var track: AudioTrack? = null
     private var lastRestart = 0L
+    private var lastCount = 0
     var running = false
         private set
 
@@ -108,9 +109,11 @@ class MediaKeys(
     // لما تطبيق تاني يبدأ يشغّل صوت (يوتيوب، CarPlay...) بنرجع نبقى آخر واحد شغّال، عشان الزراير تفضل عندنا
     private val playbackCb = object : AudioManager.AudioPlaybackCallback() {
         override fun onPlaybackConfigChanged(configs: MutableList<AudioPlaybackConfiguration>) {
-            val mine = track?.audioSessionId ?: return
-            val others = configs.any { it.audioSessionId != mine }
-            if (!others) return
+            // عدد المشغّلات زاد = تطبيق تاني بدأ يشغّل صوت
+            val n = configs.size
+            val grew = n > lastCount
+            lastCount = n
+            if (!grew || track == null) return
             main.removeCallbacks(reassert)
             main.postDelayed(reassert, 700)
         }
