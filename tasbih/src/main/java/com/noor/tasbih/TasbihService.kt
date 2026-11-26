@@ -57,6 +57,8 @@ class TasbihService : AccessibilityService() {
         wm = getSystemService(WINDOW_SERVICE) as WindowManager
         audio = getSystemService(Context.AUDIO_SERVICE) as AudioManager
         Tasbih.serviceOn = true
+        Probe.startBroadcasts(this)
+        Tasbih.log("الخدمة اشتغلت")
         Tasbih.addListener(onChange)
         refreshBubble()
     }

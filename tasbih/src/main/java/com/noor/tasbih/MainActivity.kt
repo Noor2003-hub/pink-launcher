@@ -38,12 +38,14 @@ class MainActivity : Activity() {
     private lateinit var bubbleBtn: Button
     private lateinit var activeBtn: Button
     private lateinit var keysLog: TextView
+    private lateinit var mediaBtn: Button
 
     private val onChange: () -> Unit = { refresh() }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         Tasbih.init(this)
+        Probe.startBroadcasts(this)
         regular = resources.getFont(R.font.alex_ar_400)
         bold = resources.getFont(R.font.alex_ar_600)
         window.statusBarColor = bg
@@ -121,6 +123,12 @@ class MainActivity : Activity() {
         val c5 = cardBox(dp(16))
         c5.addView(text("اختبار زراير الدركسيون", 20f, bold, ink))
         c5.addView(text("دوسي على أي زرار في الدركسيون، ولو وصل هيظهر اسمه هنا:", 14f, regular, muted).apply { setPadding(0, dp(4), 0, dp(8)) })
+        val r5 = row(dp(10))
+        mediaBtn = button("", true) { if (Probe.mediaOn) Probe.stopMedia() else Probe.startMedia(this) ; refresh() }
+        r5.addView(mediaBtn, weightLp())
+        r5.addView(button("مسح", false) { Tasbih.recentKeys.clear(); refresh() })
+        c5.addView(r5)
+        c5.addView(text("لو مفيش حاجة ظهرت، دوسي \"اختبار وضع الميديا\" وجربي التالي والسابق تاني.", 14f, regular, muted).apply { setPadding(0, dp(8), 0, dp(8)) })
         keysLog = text("", 16f, regular, ink).apply { setLineSpacing(0f, 1.3f) }
         c5.addView(keysLog)
         root.addView(c5, cardLp(dp(16)))
@@ -156,8 +164,9 @@ class MainActivity : Activity() {
         }
         learnHint.visibility = if (Tasbih.learning == null) View.GONE else View.VISIBLE
         bubbleBtn.text = if (Tasbih.showBubble) "الدايرة: ظاهرة" else "الدايرة: مخفية"
+        mediaBtn.text = if (Probe.mediaOn) "إيقاف وضع الميديا" else "اختبار وضع الميديا"
         activeBtn.text = if (Tasbih.active) "التسبيح: شغّال" else "التسبيح: متوقف"
-        keysLog.text = if (Tasbih.recentKeys.isEmpty()) (if (on) "لسه مفيش زراير وصلت" else "فعّلي العداد الأول")
+        keysLog.text = if (Tasbih.recentKeys.isEmpty()) (if (on) "لسه مفيش زراير وصلت" else "العداد مش متفعّل، بس اختبار وضع الميديا شغال")
         else Tasbih.recentKeys.joinToString("\n")
     }
 

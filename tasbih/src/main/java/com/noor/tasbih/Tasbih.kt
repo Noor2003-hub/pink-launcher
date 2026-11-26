@@ -56,9 +56,13 @@ object Tasbih {
     /** آخر الزراير اللي وصلت للتطبيق، عشان نختبر زراير الدركسيون. */
     val recentKeys = ArrayDeque<String>()
 
-    fun logKey(code: Int) {
-        recentKeys.addFirst("${keyName(code)}  ($code)")
-        while (recentKeys.size > 8) recentKeys.removeLast()
+    fun logKey(code: Int, source: String = "زرار") {
+        log("$source: ${keyName(code)}  ($code)")
+    }
+
+    fun log(line: String) {
+        recentKeys.addFirst(line)
+        while (recentKeys.size > 12) recentKeys.removeLast()
         changed()
     }
 

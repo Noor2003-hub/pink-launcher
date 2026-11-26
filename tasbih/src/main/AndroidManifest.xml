@@ -19,6 +19,13 @@
             </intent-filter>
         </activity>
 
+        <!-- لو الشاشة بتبعت زرار الميديا لكل التطبيقات -->
+        <receiver android:name=".MediaButtonReceiver" android:exported="true">
+            <intent-filter android:priority="999">
+                <action android:name="android.intent.action.MEDIA_BUTTON" />
+            </intent-filter>
+        </receiver>
+
         <!-- الخدمة اللي بتقرأ زراير الدركسيون وبتعرض الدايرة فوق أي تطبيق -->
         <service
             android:name=".TasbihService"
