@@ -1,0 +1,61 @@
+name: Build Tasbih APK
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'tasbih/**'
+      - '.github/workflows/build-tasbih.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Build debug APK
+        shell: bash
+        run: |
+          set -o pipefail
+          gradle :tasbih:assembleDebug --stacktrace --no-daemon 2>&1 | tee build.log
+
+      - name: Rename APK
+        run: cp tasbih/build/outputs/apk/debug/tasbih-debug.apk Tasbih.apk
+
+      - name: Publish APK as release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: tasbih-${{ github.run_number }}
+          name: عداد التسبيح - نسخة ${{ github.run_number }}
+          body: نزّلي Tasbih.apk وسطّبيه على شاشة العربية.
+          files: Tasbih.apk
+          make_latest: false
+
+      - name: Save build log
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p /tmp/logs
+          cp build.log /tmp/logs/build.log 2>/dev/null || echo "no log" > /tmp/logs/build.log
+          echo "${{ job.status }}" > /tmp/logs/status.txt
+          git config user.name "build-bot"
+          git config user.email "build-bot@users.noreply.github.com"
+          git checkout --orphan build-logs-tasbih
+          git rm -rf . > /dev/null
+          cp /tmp/logs/* .
+          git add build.log status.txt
+          git commit -m "Build log for run ${{ github.run_number }}"
+          git push -f origin build-logs-tasbih

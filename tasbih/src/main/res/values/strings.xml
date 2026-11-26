@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">عداد التسبيح</string>
+    <string name="service_name">عداد التسبيح</string>
+    <string name="service_desc">بيعد التسبيح بزراير الدركسيون (التالي والسابق) وبيعرض العداد في دايرة صغيرة فوق أي تطبيق. مش بيقرأ أي حاجة على الشاشة.</string>
+</resources>

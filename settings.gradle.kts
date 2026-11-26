@@ -15,3 +15,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "PinkLauncher"
 include(":app")
+include(":tasbih")
