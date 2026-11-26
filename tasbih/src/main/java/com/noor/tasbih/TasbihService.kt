@@ -27,8 +27,11 @@ class TasbihService : AccessibilityService() {
 
     // الزرار اللي متداس دلوقتي
     private var heldCode = -1
+    private var heldSource = ""
+    private var downTime = 0L
     private var longFired = false
     private val consumed = mutableSetOf<Int>()
+    private var media: MediaKeys? = null
 
     private val longPress = Runnable {
         longFired = true
@@ -49,27 +52,43 @@ class TasbihService : AccessibilityService() {
         }
     }
 
-    private val onChange: () -> Unit = { refreshBubble() }
+    private val onChange: () -> Unit = { refreshBubble(); syncMedia() }
 
     override fun onServiceConnected() {
         super.onServiceConnected()
         Tasbih.init(this)
         wm = getSystemService(WINDOW_SERVICE) as WindowManager
         audio = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+        media = MediaKeys(this) { code, down, repeat, time -> handleKey(code, down, repeat, time, "ميديا") }
         Tasbih.serviceOn = true
         Probe.startBroadcasts(this)
         Tasbih.log("الخدمة اشتغلت")
         Tasbih.addListener(onChange)
         refreshBubble()
+        syncMedia()
     }
 
-    override fun onKeyEvent(e: KeyEvent): Boolean {
-        val code = e.keyCode
-        if (e.action == KeyEvent.ACTION_DOWN && e.repeatCount == 0) Tasbih.logKey(code)
+    /** طول ما التسبيح شغال، بناخد زراير الميديا. لما يتقفل، بنسيبها. */
+    private fun syncMedia() {
+        val m = media ?: return
+        if (Tasbih.active && !m.running) m.start()
+        else if (!Tasbih.active && m.running) m.stop()
+    }
+
+    override fun onKeyEvent(e: KeyEvent): Boolean =
+        handleKey(e.keyCode, e.action == KeyEvent.ACTION_DOWN, e.repeatCount, e.eventTime, "زرار")
+
+    private val isMediaPair = { c: Int ->
+        c == KeyEvent.KEYCODE_MEDIA_FAST_FORWARD || c == KeyEvent.KEYCODE_MEDIA_REWIND
+    }
+
+    /** كل الزراير بتعدي من هنا، سواء جت كزرار عادي أو من الميديا. */
+    private fun handleKey(code: Int, down: Boolean, repeat: Int, time: Long, source: String): Boolean {
+        if (down && repeat == 0) Tasbih.logKey(code, source)
 
         // وضع "تعلّم الزرار"
         val learn = Tasbih.learning
-        if (learn != null && e.action == KeyEvent.ACTION_DOWN && e.repeatCount == 0) {
+        if (learn != null && down && repeat == 0) {
             if (learn == "plus") Tasbih.plusKey = code else Tasbih.minusKey = code
             Tasbih.learning = null
             consumed += code
@@ -77,25 +96,38 @@ class TasbihService : AccessibilityService() {
         }
 
         // أي UP لزرار احنا أخدنا الـ DOWN بتاعه لازم ناخده هو كمان
-        if (e.action == KeyEvent.ACTION_UP && consumed.remove(code)) {
+        if (!down && consumed.remove(code)) {
             if (code == heldCode) {
                 main.removeCallbacks(longPress)
                 main.removeCallbacks(volumeRepeat)
                 if (!longFired) {
-                    if (code == Tasbih.plusKey) Tasbih.inc() else if (code == Tasbih.minusKey) Tasbih.dec()
-                    bubble?.pulse()
+                    // لو الشاشة بتبعت الضغطة والفلتة مع بعض، بنحسب المدة من وقت الزرار نفسه
+                    if (time - downTime >= LONG_MS) sendOriginal(code)
+                    else {
+                        if (code == Tasbih.plusKey) Tasbih.inc() else if (code == Tasbih.minusKey) Tasbih.dec()
+                        bubble?.pulse()
+                    }
                 }
                 heldCode = -1
             }
             return true
         }
 
-        if (code != Tasbih.plusKey && code != Tasbih.minusKey) return false
         if (!Tasbih.active) return false
 
-        if (e.action == KeyEvent.ACTION_DOWN) {
-            if (e.repeatCount == 0) {
+        // بعض الشاشات بتبعت "تقديم/ترجيع" للضغطة المطولة: نبعتها سكيب/رجوع للتطبيق التاني
+        if (source == "ميديا" && isMediaPair(code) && code != Tasbih.plusKey && code != Tasbih.minusKey) {
+            if (down && repeat == 0) sendOriginal(code)
+            return true
+        }
+
+        if (code != Tasbih.plusKey && code != Tasbih.minusKey) return false
+
+        if (down) {
+            if (repeat == 0) {
                 heldCode = code
+                heldSource = source
+                downTime = time
                 longFired = false
                 consumed += code
                 main.removeCallbacks(longPress)
@@ -108,6 +140,8 @@ class TasbihService : AccessibilityService() {
 
     /** نبعت الزرار الأصلي للتطبيق اللي شغال (سكيب أو رجوع). */
     private fun sendOriginal(code: Int) {
+        val m = media
+        if (m != null && m.running) { m.forward(code); return }
         val t = SystemClock.uptimeMillis()
         try {
             audio.dispatchMediaKeyEvent(KeyEvent(t, t, KeyEvent.ACTION_DOWN, code, 0))
@@ -156,6 +190,7 @@ class TasbihService : AccessibilityService() {
 
     override fun onDestroy() {
         Tasbih.removeListener(onChange)
+        media?.stop()
         Tasbih.serviceOn = false
         removeBubble()
         super.onDestroy()

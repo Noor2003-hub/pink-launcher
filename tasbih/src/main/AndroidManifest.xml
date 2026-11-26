@@ -19,6 +19,17 @@
             </intent-filter>
         </activity>
 
+        <!-- إذن معرفة مشغّل الصوت الحالي، للضغطة المطولة -->
+        <service
+            android:name=".TasbihNotifListener"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+
         <!-- لو الشاشة بتبعت زرار الميديا لكل التطبيقات -->
         <receiver android:name=".MediaButtonReceiver" android:exported="true">
             <intent-filter android:priority="999">

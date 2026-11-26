@@ -39,6 +39,7 @@ class MainActivity : Activity() {
     private lateinit var activeBtn: Button
     private lateinit var keysLog: TextView
     private lateinit var mediaBtn: Button
+    private lateinit var notifNote: TextView
 
     private val onChange: () -> Unit = { refresh() }
 
@@ -110,6 +111,12 @@ class MainActivity : Activity() {
         c3.addView(r3, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
         learnHint = text("", 16f, bold, accent).apply { setPadding(0, dp(10), 0, 0) }
         c3.addView(learnHint)
+        notifNote = text("", 14f, regular, muted).apply { setPadding(0, dp(12), 0, dp(8)); setLineSpacing(0f, 1.3f) }
+        c3.addView(notifNote)
+        mediaBtn = button("السماح بالضغطة المطولة", true) {
+            startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+        }
+        c3.addView(mediaBtn)
         root.addView(c3, cardLp(dp(16)))
 
         // تشغيل وإخفاء
@@ -124,11 +131,8 @@ class MainActivity : Activity() {
         c5.addView(text("اختبار زراير الدركسيون", 20f, bold, ink))
         c5.addView(text("دوسي على أي زرار في الدركسيون، ولو وصل هيظهر اسمه هنا:", 14f, regular, muted).apply { setPadding(0, dp(4), 0, dp(8)) })
         val r5 = row(dp(10))
-        mediaBtn = button("", true) { if (Probe.mediaOn) Probe.stopMedia() else Probe.startMedia(this) ; refresh() }
-        r5.addView(mediaBtn, weightLp())
         r5.addView(button("مسح", false) { Tasbih.recentKeys.clear(); refresh() })
         c5.addView(r5)
-        c5.addView(text("لو مفيش حاجة ظهرت، دوسي \"اختبار وضع الميديا\" وجربي التالي والسابق تاني.", 14f, regular, muted).apply { setPadding(0, dp(8), 0, dp(8)) })
         keysLog = text("", 16f, regular, ink).apply { setLineSpacing(0f, 1.3f) }
         c5.addView(keysLog)
         root.addView(c5, cardLp(dp(16)))
@@ -164,7 +168,10 @@ class MainActivity : Activity() {
         }
         learnHint.visibility = if (Tasbih.learning == null) View.GONE else View.VISIBLE
         bubbleBtn.text = if (Tasbih.showBubble) "الدايرة: ظاهرة" else "الدايرة: مخفية"
-        mediaBtn.text = if (Probe.mediaOn) "إيقاف وضع الميديا" else "اختبار وضع الميديا"
+        val notifOk = (Settings.Secure.getString(contentResolver, "enabled_notification_listeners") ?: "").contains(packageName)
+        notifNote.text = if (notifOk) "الضغطة المطولة بتبعت سكيب/رجوع لليوتيوب أو CarPlay ✓"
+            else "عشان الضغطة المطولة تعمل سكيب أو رجوع في اليوتيوب أو CarPlay، اسمحي للعداد مرة واحدة من الزرار ده واختاري \"عداد التسبيح\". (من غير الإذن ده ممكن تشتغل برضو، بس مش مضمونة.)"
+        mediaBtn.visibility = if (notifOk) View.GONE else View.VISIBLE
         activeBtn.text = if (Tasbih.active) "التسبيح: شغّال" else "التسبيح: متوقف"
         keysLog.text = if (Tasbih.recentKeys.isEmpty()) (if (on) "لسه مفيش زراير وصلت" else "العداد مش متفعّل، بس اختبار وضع الميديا شغال")
         else Tasbih.recentKeys.joinToString("\n")
