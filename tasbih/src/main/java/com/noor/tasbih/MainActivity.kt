@@ -46,7 +46,7 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         Tasbih.init(this)
-        Probe.startBroadcasts(this)
+        TasbihFgService.start(this)
         regular = resources.getFont(R.font.alex_ar_400)
         bold = resources.getFont(R.font.alex_ar_600)
         window.statusBarColor = bg
@@ -68,16 +68,12 @@ class MainActivity : Activity() {
         c1.addView(status)
         setupBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         setupBox.addView(text(
-            "عشان العداد يقرأ زراير الدركسيون ويظهر فوق التطبيقات، لازم تفعّليه مرة واحدة:\n" +
-                "١. دوسي \"فتح الإعدادات\" واختاري \"عداد التسبيح\" وفعّليه.\n" +
-                "٢. لو الاختيار رمادي أو قالك \"إعداد مقيّد\": دوسي \"معلومات التطبيق\"، ومن النقط التلاتة فوق اختاري \"السماح بالإعدادات المقيّدة\"، وبعدين ارجعي للخطوة ١.",
+            "عشان الدايرة تظهر فوق أي تطبيق لوحدها كل ما تدوري العربية، اسمحي للعداد مرة واحدة بس:\n" +
+                "دوسي \"السماح بالظهور\" وفعّلي \"عداد التسبيح\" وارجعي.",
             16f, regular, muted).apply { setLineSpacing(0f, 1.35f); setPadding(0, dp(8), 0, dp(8)) })
         val row1 = row(dp(10))
-        row1.addView(button("فتح الإعدادات", true) {
-            startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
-        }, weightLp())
-        row1.addView(button("معلومات التطبيق", false) {
-            startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
+        row1.addView(button("السماح بالظهور", true) {
+            startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
         }, weightLp())
         setupBox.addView(row1)
         c1.addView(setupBox)
@@ -142,21 +138,14 @@ class MainActivity : Activity() {
         refresh()
     }
 
-    override fun onResume() { super.onResume(); Tasbih.addListener(onChange); refresh() }
+    override fun onResume() { super.onResume(); TasbihFgService.start(this); Tasbih.addListener(onChange); refresh() }
     override fun onPause() { Tasbih.removeListener(onChange); Tasbih.learning = null; super.onPause() }
 
-    private fun serviceEnabled(): Boolean {
-        if (Tasbih.serviceOn) return true
-        val list = Settings.Secure.getString(contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES) ?: return false
-        val me = "$packageName/${TasbihService::class.java.name}"
-        val sp = TextUtils.SimpleStringSplitter(':'); sp.setString(list)
-        while (sp.hasNext()) if (sp.next().equals(me, ignoreCase = true)) return true
-        return false
-    }
+    private fun serviceEnabled(): Boolean = Tasbih.serviceOn && Settings.canDrawOverlays(this)
 
     private fun refresh() {
         val on = serviceEnabled()
-        status.text = if (on) "شغّال ✓  العداد بيقرأ زراير الدركسيون" else "لسه مش متفعّل"
+        status.text = if (on) "شغّال ✓  وبيشتغل لوحده كل ما العربية تدور" else "محتاج إذن واحد بس"
         setupBox.visibility = if (on) View.GONE else View.VISIBLE
         bubble.invalidate()
         plusLabel.text = "زيادة:  ${Tasbih.keyName(Tasbih.plusKey)}"

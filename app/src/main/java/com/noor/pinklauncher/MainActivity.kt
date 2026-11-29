@@ -167,8 +167,16 @@ class MainActivity : ComponentActivity() {
         if (go) main.postDelayed({ openZlinkAuto() }, 600L)
     }
 
+    // نشغّل عداد التسبيح (لو متسطب) عشان الدايرة تظهر لوحدها
+    private fun startTasbih() {
+        try {
+            startForegroundService(Intent().setComponent(android.content.ComponentName("com.noor.tasbih", "com.noor.tasbih.TasbihFgService")))
+        } catch (e: Exception) {}
+    }
+
     // بداية مشوار جديد: نرجع لدعاء الركوب ونشغّل الأدعية
     private fun startRide() {
+        startTasbih()
         freshStart++
         screen = Screen.Home
         val prefs = getSharedPreferences("settings", MODE_PRIVATE)
@@ -219,6 +227,7 @@ class MainActivity : ComponentActivity() {
         )
 
         DuaPlayer.onDone = { onDuaDone() }
+        startTasbih()
         // أول ما العربية تدور (التطبيق بيبدأ من الأول): نشغّل الأدعية
         // إلا لو كانت اتشغلت من أقل من ١٠ دقايق (مثلًا لو التطبيق اتقفل واتفتح تاني)
         if (savedInstanceState == null) {
@@ -246,6 +255,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        startTasbih()
         startLocation()
         // لو الشاشة كانت مقفولة أكتر من 10 دقايق، غالبًا إنتِ لسه راكبة: ابدئي من دعاء الركوب
         val longPause = pausedAt != 0L && SystemClock.elapsedRealtime() - pausedAt > 10 * 60 * 1000L
