@@ -113,7 +113,7 @@ class MainActivity : ComponentActivity() {
                 Intent.ACTION_SCREEN_OFF -> { screenOffAt = SystemClock.elapsedRealtime(); DiagLog.add("الشاشة طفت") }
                 Intent.ACTION_SCREEN_ON -> {
                     DiagLog.add("الشاشة نوّرت")
-                    val off = screenOffAt != 0L && SystemClock.elapsedRealtime() - screenOffAt > 5 * 60 * 1000L
+                    val off = screenOffAt != 0L && SystemClock.elapsedRealtime() - screenOffAt > 60 * 1000L
                     screenOffAt = 0L
                     if (off) startRide()
                 }
@@ -186,8 +186,8 @@ class MainActivity : ComponentActivity() {
     private var sleepGap = -1L
     private fun checkSlept() {
         val gap = SystemClock.elapsedRealtime() - SystemClock.uptimeMillis()
-        if (sleepGap >= 0 && gap - sleepGap > 3 * 60 * 1000L) {
-            DiagLog.add("الشاشة كانت نايمة ${(gap - sleepGap) / 60000} دقيقة")
+        if (sleepGap >= 0 && gap - sleepGap > 60 * 1000L) {
+            DiagLog.add("الشاشة كانت نايمة ${(gap - sleepGap) / 1000} ثانية")
             Handler(Looper.getMainLooper()).postDelayed({ startRide() }, 1500L)
         }
         sleepGap = gap
