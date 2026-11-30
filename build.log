@@ -1,0 +1,53 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.9/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :tasbih:preBuild UP-TO-DATE
+> Task :tasbih:preDebugBuild UP-TO-DATE
+> Task :tasbih:mergeDebugNativeDebugMetadata NO-SOURCE
+> Task :tasbih:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :tasbih:generateDebugResValues
+> Task :tasbih:checkDebugAarMetadata
+> Task :tasbih:mapDebugSourceSetPaths
+> Task :tasbih:generateDebugResources
+> Task :tasbih:packageDebugResources
+> Task :tasbih:mergeDebugResources
+> Task :tasbih:createDebugCompatibleScreenManifests
+> Task :tasbih:extractDeepLinksDebug
+> Task :tasbih:parseDebugLocalResources
+> Task :tasbih:processDebugMainManifest
+> Task :tasbih:processDebugManifest
+> Task :tasbih:javaPreCompileDebug
+> Task :tasbih:mergeDebugShaders
+> Task :tasbih:compileDebugShaders NO-SOURCE
+> Task :tasbih:generateDebugAssets UP-TO-DATE
+> Task :tasbih:mergeDebugAssets
+> Task :tasbih:processDebugManifestForPackage
+> Task :tasbih:compressDebugAssets
+> Task :tasbih:desugarDebugFileDependencies
+> Task :tasbih:checkDebugDuplicateClasses
+> Task :tasbih:mergeDebugJniLibFolders
+> Task :tasbih:mergeDebugNativeLibs NO-SOURCE
+> Task :tasbih:stripDebugDebugSymbols NO-SOURCE
+> Task :tasbih:mergeLibDexDebug
+> Task :tasbih:validateSigningDebug
+> Task :tasbih:writeDebugAppMetadata
+> Task :tasbih:writeDebugSigningConfigVersions
+> Task :tasbih:processDebugResources
+> Task :tasbih:mergeExtDexDebug
+
+> Task :tasbih:compileDebugKotlin
+w: file:///home/runner/work/pink-launcher/pink-launcher/tasbih/src/main/java/com/noor/tasbih/MainActivity.kt:52:16 'var statusBarColor: Int' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/pink-launcher/pink-launcher/tasbih/src/main/java/com/noor/tasbih/Probe.kt:72:74 'fun get(p0: String!): Any?' is deprecated. Deprecated in Java.
+
+> Task :tasbih:compileDebugJavaWithJavac NO-SOURCE
+> Task :tasbih:dexBuilderDebug
+> Task :tasbih:mergeDebugGlobalSynthetics
+> Task :tasbih:processDebugJavaRes
+> Task :tasbih:mergeProjectDexDebug
+> Task :tasbih:mergeDebugJavaResource
+> Task :tasbih:packageDebug
+> Task :tasbih:createDebugApkListingFileRedirect
+> Task :tasbih:assembleDebug
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run-1796049343723.json
+
+BUILD SUCCESSFUL in 20s
+33 actionable tasks: 33 executed
