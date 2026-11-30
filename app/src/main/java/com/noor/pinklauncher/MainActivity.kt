@@ -162,20 +162,41 @@ class MainActivity : ComponentActivity() {
 
     // الأدعية خلصت أو دوستي "تم": لو الموبايل متوصل نفتح ZLink
     private fun onDuaDone() {
+        startTasbih("com.noor.tasbih.RESUME_KEYS")
         val go = zlinkWaiting || isPhoneConnected()
         zlinkWaiting = false
         if (go) main.postDelayed({ openZlinkAuto() }, 600L)
     }
 
     // نشغّل عداد التسبيح (لو متسطب) عشان الدايرة تظهر لوحدها
-    private fun startTasbih() {
+    private fun startTasbih(action: String? = null) {
         try {
-            startForegroundService(Intent().setComponent(android.content.ComponentName("com.noor.tasbih", "com.noor.tasbih.TasbihFgService")))
+            val i = Intent().setComponent(android.content.ComponentName("com.noor.tasbih", "com.noor.tasbih.TasbihFgService"))
+            if (action != null) i.action = action
+            startForegroundService(i)
         } catch (e: Exception) {}
     }
 
+    // الشاشات اللي بتنام بدل ما تقفل: وقت النوم بيتحسب في elapsedRealtime ومش بيتحسب في uptimeMillis.
+    // لو الفرق بينهم زاد أكتر من ٣ دقايق، يبقى الشاشة كانت نايمة والعربية لسه دايرة من جديد.
+    private var sleepGap = -1L
+    private fun checkSlept() {
+        val gap = SystemClock.elapsedRealtime() - SystemClock.uptimeMillis()
+        if (sleepGap >= 0 && gap - sleepGap > 3 * 60 * 1000L) {
+            Handler(Looper.getMainLooper()).postDelayed({ startRide() }, 1500L)
+        }
+        sleepGap = gap
+    }
+    private val sleepWatch = object : Runnable {
+        override fun run() { checkSlept(); main.postDelayed(this, 5000L) }
+    }
+
     // بداية مشوار جديد: نرجع لدعاء الركوب ونشغّل الأدعية
+    private var lastRide = 0L
     private fun startRide() {
+        val t = SystemClock.elapsedRealtime()
+        if (lastRide != 0L && t - lastRide < 2 * 60 * 1000L) return
+        lastRide = t
         startTasbih()
         freshStart++
         screen = Screen.Home
@@ -183,7 +204,8 @@ class MainActivity : ComponentActivity() {
         if (!prefs.getBoolean("auto_dua", true)) return
         prefs.edit().putLong("dua_last", System.currentTimeMillis()).apply()
         zlinkWaiting = false
-        DuaPlayer.play(this)
+        startTasbih("com.noor.tasbih.PAUSE_KEYS")
+        main.postDelayed({ DuaPlayer.play(this) }, 400L)
     }
 
     private val permissionLauncher =
@@ -196,6 +218,7 @@ class MainActivity : ComponentActivity() {
         // نظبط الوقت من الإنترنت كل ١٠ دقايق (أو كل دقيقة لو لسه مفيش نت)
         if (!TimeSync.loopStarted) Thread {
             TimeSync.loopStarted = true
+            try { Thread.sleep(5000L) } catch (e: InterruptedException) {}
             while (true) {
                 val ok = TimeSync.syncNetwork()
                 try { Thread.sleep(if (ok) 10 * 60_000L else 60_000L) } catch (e: InterruptedException) { break }
@@ -236,15 +259,19 @@ class MainActivity : ComponentActivity() {
         )
 
         DuaPlayer.onDone = { onDuaDone() }
-        startTasbih()
+        // نسيب الشاشة تظهر الأول، وبعدين نشغّل العداد
+        main.postDelayed({ startTasbih() }, 3000L)
         // أول ما العربية تدور (التطبيق بيبدأ من الأول): نشغّل الأدعية
         // إلا لو كانت اتشغلت من أقل من ١٠ دقايق (مثلًا لو التطبيق اتقفل واتفتح تاني)
         if (savedInstanceState == null) {
             val last = getSharedPreferences("settings", MODE_PRIVATE).getLong("dua_last", 0L)
-            if (System.currentTimeMillis() - last > 10 * 60 * 1000L) main.postDelayed({ startRide() }, 1500L)
+            // abs: لو ساعة الشاشة رجعت لورا (بتتلخبط مع كل تشغيل)، برضو نشغّل
+            if (last == 0L || kotlin.math.abs(System.currentTimeMillis() - last) > 10 * 60 * 1000L) main.postDelayed({ startRide() }, 1500L)
         }
 
         setContent { LauncherRoot() }
+        sleepGap = SystemClock.elapsedRealtime() - SystemClock.uptimeMillis()
+        main.post(sleepWatch)
     }
 
 
@@ -264,7 +291,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        startTasbih()
+        main.postDelayed({ startTasbih() }, 1500L)
+        checkSlept()
         startLocation()
         // لو الشاشة كانت مقفولة أكتر من 10 دقايق، غالبًا إنتِ لسه راكبة: ابدئي من دعاء الركوب
         val longPause = pausedAt != 0L && SystemClock.elapsedRealtime() - pausedAt > 10 * 60 * 1000L

@@ -29,6 +29,14 @@ class TasbihFgService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         goForeground()
+        when (intent?.action) {
+            "com.noor.tasbih.PAUSE_KEYS" -> {
+                core?.keysPaused = true
+                // أمان: لو الشاشة الوردية مرجعتش، نرجّع الزراير بعد دقيقتين
+                android.os.Handler(mainLooper).postDelayed({ core?.keysPaused = false }, 120_000L)
+            }
+            "com.noor.tasbih.RESUME_KEYS" -> core?.keysPaused = false
+        }
         core?.refresh()
         return START_STICKY
     }

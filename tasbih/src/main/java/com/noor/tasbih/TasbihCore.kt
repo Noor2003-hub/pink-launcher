@@ -68,10 +68,15 @@ class TasbihCore(private val ctx: Context) {
     }
 
     /** طول ما التسبيح شغال، بناخد زراير الميديا. لما يتقفل، بنسيبها. */
+    /** الشاشة الوردية بتوقف الزراير مؤقتًا وهي بتشغّل الأدعية، عشان صوتنا الصامت ميسكتهاش. */
+    var keysPaused = false
+        set(v) { field = v; syncMedia() }
+
     private fun syncMedia() {
         val m = media ?: return
-        if (Tasbih.active && !m.running) m.start()
-        else if (!Tasbih.active && m.running) m.stop()
+        val want = Tasbih.active && !keysPaused
+        if (want && !m.running) m.start()
+        else if (!want && m.running) m.stop()
     }
 
     fun onKeyEvent(e: KeyEvent): Boolean =

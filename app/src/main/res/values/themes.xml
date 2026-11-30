@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- خلفية وردي من أول لحظة، بدل الشاشة الرمادي لحد ما الواجهة تظهر -->
+    <style name="PinkTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/win_bg</item>
+        <item name="android:statusBarColor">@color/win_bg</item>
+    </style>
+</resources>
