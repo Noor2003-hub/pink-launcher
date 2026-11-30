@@ -136,7 +136,7 @@ fun ClockCard(now: Calendar, weather: WeatherNow?, modifier: Modifier = Modifier
     val hour24 = now.get(Calendar.HOUR_OF_DAY)
     val hour12 = now.get(Calendar.HOUR).let { if (it == 0) 12 else it }
     val greeting = if (hour24 in 4..11) "صباح الخير يا نور" else "مساء الخير يا نور"
-    val date = SimpleDateFormat("EEEE d MMMM", Locale("ar")).format(now.time)
+    val date = SimpleDateFormat("EEEE d MMMM", Locale("ar")).apply { timeZone = TimeSync.KW }.format(now.time)
 
     Column(
         modifier

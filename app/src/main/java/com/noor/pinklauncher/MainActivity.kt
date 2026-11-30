@@ -192,6 +192,15 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        TimeSync.init(this)
+        // نظبط الوقت من الإنترنت كل ١٠ دقايق (أو كل دقيقة لو لسه مفيش نت)
+        if (!TimeSync.loopStarted) Thread {
+            TimeSync.loopStarted = true
+            while (true) {
+                val ok = TimeSync.syncNetwork()
+                try { Thread.sleep(if (ok) 10 * 60_000L else 60_000L) } catch (e: InterruptedException) { break }
+            }
+        }.apply { isDaemon = true; name = "time-sync" }.start()
 
         val needed = mutableListOf<String>()
         if (!hasLocationPermission()) {
@@ -290,6 +299,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun onLocation(l: Location) {
+        TimeSync.fromGps(l)
         val kmh = if (l.hasSpeed()) (l.speed * 3.6f).roundToInt() else 0
         val bearing = if (l.hasBearing() && kmh > 3) l.bearing else (carLoc?.bearing ?: 0f)
         carLoc = CarLocation(l.latitude, l.longitude, bearing, kmh)
@@ -315,10 +325,10 @@ class MainActivity : ComponentActivity() {
         val ctx = LocalContext.current
         val fonts = remember { Fonts(ctx) }
 
-        var now by remember { mutableStateOf(Calendar.getInstance()) }
+        var now by remember { mutableStateOf(TimeSync.calendar()) }
         LaunchedEffect(Unit) {
             while (true) {
-                now = Calendar.getInstance()
+                now = TimeSync.calendar()
                 delay(5_000)
             }
         }
