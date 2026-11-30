@@ -31,6 +31,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Build
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.automirrored.outlined.VolumeUp
 import androidx.compose.material.icons.outlined.PhoneIphone
 import androidx.compose.material.icons.rounded.Add
@@ -92,6 +96,7 @@ fun AppsScreen(onBack: () -> Unit) {
     val p = LocalPal.current
     val ctx = LocalContext.current
     val apps = remember { AppActions.allApps(ctx) }
+    var showLog by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             HeaderButton("رجوع", Icons.AutoMirrored.Rounded.ArrowBack, onBack)
@@ -103,11 +108,16 @@ fun AppsScreen(onBack: () -> Unit) {
                 prefs.edit().putBoolean("auto_zlink", autoZ).apply()
             }
             var autoD by remember { mutableStateOf(prefs.getBoolean("auto_dua", true)) }
-            GhostButton(if (autoD) "الأدعية أول ما أركب: شغّالة" else "الأدعية أول ما أركب: مقفولة", Icons.AutoMirrored.Outlined.VolumeUp) {
+            GhostButton(if (autoD) "الأدعية: شغّالة" else "الأدعية: مقفولة", Icons.AutoMirrored.Outlined.VolumeUp) {
                 autoD = !autoD
                 prefs.edit().putBoolean("auto_dua", autoD).apply()
             }
-            GhostButton("الشاشة الرئيسية", Icons.Outlined.Home) { AppActions.homeSettings(ctx) }
+            GhostButton("الرئيسية", Icons.Outlined.Home) { AppActions.homeSettings(ctx) }
+            GhostButton(if (showLog) "التطبيقات" else "السجل", Icons.Outlined.Info) { showLog = !showLog }
+        }
+        if (showLog) {
+            LogPanel(Modifier.weight(1f).fillMaxWidth())
+            return@Column
         }
         LazyVerticalGrid(
             columns = GridCells.Fixed(7),
@@ -265,5 +275,30 @@ private fun RowIcon(icon: ImageVector, desc: String, tint: Color, enabled: Boole
         contentAlignment = Alignment.Center,
     ) {
         Icon(icon, contentDescription = desc, tint = if (enabled) tint else tint.copy(alpha = 0.3f), modifier = Modifier.size(26.dp))
+    }
+}
+
+
+// ---------------- سجل التشغيل ----------------
+@Composable
+private fun LogPanel(modifier: Modifier = Modifier) {
+    val p = LocalPal.current
+    val ctx = LocalContext.current
+    val v = DiagLog.version.intValue
+    val lines = remember(v) { DiagLog.all() }
+    Column(modifier.glass(p).padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            T("سجل التشغيل (الأحدث فوق)", 22.sp, weight = 600, modifier = Modifier.weight(1f))
+            GhostButton("مسح", Icons.Outlined.Delete) { DiagLog.clear() }
+            GhostButton("حول الجهاز", Icons.Outlined.Info) {
+                try { ctx.startActivity(android.content.Intent(android.provider.Settings.ACTION_DEVICE_INFO_SETTINGS).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (e: Exception) {}
+            }
+            GhostButton("خيارات المطور", Icons.Outlined.Build) {
+                try { ctx.startActivity(android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (e: Exception) {}
+            }
+        }
+        LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            items(lines) { line -> T(line, 16.sp, color = p.ink, maxLines = 2) }
+        }
     }
 }

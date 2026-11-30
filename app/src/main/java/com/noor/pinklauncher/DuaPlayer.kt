@@ -66,13 +66,15 @@ object DuaPlayer {
                 .setAudioAttributes(attrs)
                 .setOnAudioFocusChangeListener { }
                 .build()
-            try { audio?.requestAudioFocus(focus!!) } catch (e: Exception) {}
+            val r = try { audio?.requestAudioFocus(focus!!) } catch (e: Exception) { -1 }
+            DiagLog.add("الأذكار: طلب الصوت = ${if (r == AudioManager.AUDIOFOCUS_REQUEST_GRANTED) "اتوافق" else "اترفض ($r)"}، مستوى الصوت ${audio?.getStreamVolume(AudioManager.STREAM_MUSIC)}/${audio?.getStreamMaxVolume(AudioManager.STREAM_MUSIC)}")
 
             player.start()
             mp = player
             paused = false
             playing = true
         } catch (e: Exception) {
+            DiagLog.add("الأذكار: خطأ ${e.javaClass.simpleName}: ${e.message}")
             release()
             playing = false
             paused = false

@@ -110,8 +110,9 @@ class MainActivity : ComponentActivity() {
     private val screenReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             when (intent.action) {
-                Intent.ACTION_SCREEN_OFF -> screenOffAt = SystemClock.elapsedRealtime()
+                Intent.ACTION_SCREEN_OFF -> { screenOffAt = SystemClock.elapsedRealtime(); DiagLog.add("الشاشة طفت") }
                 Intent.ACTION_SCREEN_ON -> {
+                    DiagLog.add("الشاشة نوّرت")
                     val off = screenOffAt != 0L && SystemClock.elapsedRealtime() - screenOffAt > 5 * 60 * 1000L
                     screenOffAt = 0L
                     if (off) startRide()
@@ -121,6 +122,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun onPhoneConnected() {
+        DiagLog.add("الموبايل اتوصل (الأذكار شغالة=${DuaPlayer.playing})")
         phoneLinked = true
         if (DuaPlayer.playing) {
             zlinkWaiting = true
@@ -152,6 +154,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun openZlinkAuto() {
+        DiagLog.add("محاولة فتح زي لينك")
         if (DuaPlayer.playing) { zlinkWaiting = true; return }
         if (!getSharedPreferences("settings", MODE_PRIVATE).getBoolean("auto_zlink", true)) return
         val nowT = SystemClock.elapsedRealtime()
@@ -162,6 +165,7 @@ class MainActivity : ComponentActivity() {
 
     // الأدعية خلصت أو دوستي "تم": لو الموبايل متوصل نفتح ZLink
     private fun onDuaDone() {
+        DiagLog.add("الأذكار خلصت/اتقفلت")
         startTasbih("com.noor.tasbih.RESUME_KEYS")
         val go = zlinkWaiting || isPhoneConnected()
         zlinkWaiting = false
@@ -183,6 +187,7 @@ class MainActivity : ComponentActivity() {
     private fun checkSlept() {
         val gap = SystemClock.elapsedRealtime() - SystemClock.uptimeMillis()
         if (sleepGap >= 0 && gap - sleepGap > 3 * 60 * 1000L) {
+            DiagLog.add("الشاشة كانت نايمة ${(gap - sleepGap) / 60000} دقيقة")
             Handler(Looper.getMainLooper()).postDelayed({ startRide() }, 1500L)
         }
         sleepGap = gap
@@ -195,13 +200,14 @@ class MainActivity : ComponentActivity() {
     private var lastRide = 0L
     private fun startRide() {
         val t = SystemClock.elapsedRealtime()
-        if (lastRide != 0L && t - lastRide < 2 * 60 * 1000L) return
+        if (lastRide != 0L && t - lastRide < 2 * 60 * 1000L) { DiagLog.add("startRide اتجاهل (لسه مشتغل)"); return }
+        DiagLog.add("startRide: بداية مشوار")
         lastRide = t
         startTasbih()
         freshStart++
         screen = Screen.Home
         val prefs = getSharedPreferences("settings", MODE_PRIVATE)
-        if (!prefs.getBoolean("auto_dua", true)) return
+        if (!prefs.getBoolean("auto_dua", true)) { DiagLog.add("الأذكار التلقائية مقفولة من الإعدادات"); return }
         prefs.edit().putLong("dua_last", System.currentTimeMillis()).apply()
         zlinkWaiting = false
         startTasbih("com.noor.tasbih.PAUSE_KEYS")
@@ -215,6 +221,8 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         TimeSync.init(this)
+        DiagLog.init(this)
+        DiagLog.add("onCreate (جديد=${savedInstanceState == null})")
         // نظبط الوقت من الإنترنت كل ١٠ دقايق (أو كل دقيقة لو لسه مفيش نت)
         if (!TimeSync.loopStarted) Thread {
             TimeSync.loopStarted = true
@@ -266,6 +274,7 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) {
             val last = getSharedPreferences("settings", MODE_PRIVATE).getLong("dua_last", 0L)
             // abs: لو ساعة الشاشة رجعت لورا (بتتلخبط مع كل تشغيل)، برضو نشغّل
+            DiagLog.add("آخر أذكار من ${(System.currentTimeMillis() - last) / 60000} دقيقة")
             if (last == 0L || kotlin.math.abs(System.currentTimeMillis() - last) > 10 * 60 * 1000L) main.postDelayed({ startRide() }, 1500L)
         }
 
@@ -291,6 +300,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        DiagLog.add("onResume")
         main.postDelayed({ startTasbih() }, 1500L)
         checkSlept()
         startLocation()
@@ -304,6 +314,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onPause() {
         super.onPause()
+        DiagLog.add("onPause")
         pausedAt = SystemClock.elapsedRealtime()
         // بنسيب الموقع شغال عشان المشوار يتحسب حتى وإنتِ فاتحة CarPlay
     }
@@ -350,6 +361,7 @@ class MainActivity : ComponentActivity() {
 
     @Composable
     private fun LauncherRoot() {
+        LaunchedEffect(Unit) { DiagLog.add("الواجهة ظهرت") }
         val ctx = LocalContext.current
         val fonts = remember { Fonts(ctx) }
 
