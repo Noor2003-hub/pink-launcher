@@ -12,8 +12,10 @@ android {
         applicationId = "com.noor.pinklauncher"
         minSdk = 29
         targetSdk = 35
-        versionCode = 12
-        versionName = "12"
+        // رقم النسخة = رقم البناء على GitHub (نفس رقم الـ Release)
+        val run = (project.findProperty("run") as String?)?.toIntOrNull() ?: 12
+        versionCode = run
+        versionName = run.toString()
     }
 
     // مفتاح توقيع ثابت، عشان كل نسخة جديدة تتسطب فوق القديمة

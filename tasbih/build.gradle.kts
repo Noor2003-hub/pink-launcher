@@ -11,8 +11,10 @@ android {
         applicationId = "com.noor.tasbih"
         minSdk = 29
         targetSdk = 35
-        versionCode = 5
-        versionName = "5"
+        // رقم النسخة = رقم البناء على GitHub (نفس رقم الـ Release)
+        val run = (project.findProperty("run") as String?)?.toIntOrNull() ?: 5
+        versionCode = run
+        versionName = run.toString()
     }
 
     // نفس مفتاح الشاشة الوردية، عشان كل نسخة تتسطب فوق القديمة
