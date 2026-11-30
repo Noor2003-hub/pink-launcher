@@ -25,7 +25,7 @@ import android.view.KeyEvent
  */
 class MediaKeys(
     private val ctx: Context,
-    private val onKey: (code: Int, down: Boolean, repeat: Int, time: Long) -> Unit,
+    private val onKey: (code: Int, down: Boolean, repeat: Int, time: Long) -> Boolean,
 ) {
     private val main = Handler(Looper.getMainLooper())
     private val audio = ctx.getSystemService(Context.AUDIO_SERVICE) as AudioManager
@@ -43,10 +43,14 @@ class MediaKeys(
             override fun onMediaButtonEvent(i: Intent): Boolean {
                 @Suppress("DEPRECATION")
                 val e = i.getParcelableExtra<KeyEvent>(Intent.EXTRA_KEY_EVENT) ?: return false
-                onKey(e.keyCode, e.action == KeyEvent.ACTION_DOWN, e.repeatCount, e.eventTime)
+                val used = onKey(e.keyCode, e.action == KeyEvent.ACTION_DOWN, e.repeatCount, e.eventTime)
+                // زرار مش بتاعنا (زي الإيقاف): نبعته للتطبيق اللي شغال
+                if (!used && e.action == KeyEvent.ACTION_DOWN && e.repeatCount == 0) forward(e.keyCode)
                 return true
             }
             // بعض الشاشات بتنادي دول مباشرة بدل ما تبعت الزرار
+            override fun onPlay() { forward(KeyEvent.KEYCODE_MEDIA_PLAY) }
+            override fun onPause() { forward(KeyEvent.KEYCODE_MEDIA_PAUSE) }
             override fun onSkipToNext() = tap(KeyEvent.KEYCODE_MEDIA_NEXT)
             override fun onSkipToPrevious() = tap(KeyEvent.KEYCODE_MEDIA_PREVIOUS)
             override fun onFastForward() = tap(KeyEvent.KEYCODE_MEDIA_FAST_FORWARD)
@@ -82,7 +86,7 @@ class MediaKeys(
 
     private fun tap(code: Int) {
         val t = SystemClock.uptimeMillis()
-        onKey(code, true, 0, t)
+        if (!onKey(code, true, 0, t)) { forward(code); return }
         onKey(code, false, 0, t)
     }
 
